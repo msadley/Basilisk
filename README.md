@@ -3,7 +3,7 @@
 <br/>
 
 <div align="center">
-  <a href="https://basilisk.ddns.net">
+  <a href="https://msadley.github.io/Basilisk/">
    <img src="https://img.shields.io/badge/LIVE_DEMO-Visit_Website-5e5e5e?style=for-the-badge&logo=google-chrome&logoColor=white" alt="Live Demo" height="30">
   </a>
 </div>

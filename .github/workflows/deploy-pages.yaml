@@ -1,0 +1,98 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "apps/web/**"
+      - "packages/core/**"
+      - "packages/libp2p/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".github/workflows/deploy-pages.yaml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "apps/web/**"
+      - "packages/core/**"
+      - "packages/libp2p/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".github/workflows/deploy-pages.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      PNPM_MANAGE_PACKAGE_MANAGER_VERSIONS: "false"
+      VITE_RELAY_MULTIADDRESS: ${{ vars.VITE_RELAY_MULTIADDRESS }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --no-runtime --filter web... --include-workspace-root
+
+      - name: Validate VITE_RELAY_MULTIADDRESS
+        run: |
+          trimmed="${VITE_RELAY_MULTIADDRESS#"${VITE_RELAY_MULTIADDRESS%%[![:space:]]*}"}"
+          trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
+          if [ -z "${trimmed}" ] || [ "${trimmed}" = "/" ] || [ "${trimmed#/}" = "${trimmed}" ]; then
+            echo "::error::Repository variable VITE_RELAY_MULTIADDRESS must be set to a valid multiaddress starting with '/'."
+            exit 1
+          fi
+
+      - name: Lint web app
+        run: pnpm --filter web lint
+
+      - name: Build web app
+        run: pnpm --filter web build
+
+      - name: Run tests
+        run: pnpm --filter web... test
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
