@@ -6,9 +6,29 @@ on:
       - master
     tags:
       - "v*.*.*"
+    paths:
+      - "apps/relay/**"
+      - "packages/libp2p/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/push-to-ghcr.yaml"
   pull_request:
     branches:
       - master
+    paths:
+      - "apps/relay/**"
+      - "packages/libp2p/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/push-to-ghcr.yaml"
   workflow_dispatch:
 
 concurrency:
