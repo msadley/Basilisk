@@ -9,14 +9,17 @@ import {
   type WorkerEventSink,
 } from "@basilisk/core";
 
+import { adaptSQLocalDrizzleDrivers } from "./drizzleDriver";
+
 // Even though the db is initialized here on the worker thread, sqlocal
 // actually spawns a separate thread for only the sqlite worker itself.
 // That means sqlite i/o accesses produces one rpc hop in this architecture.
-const { driver, batchDriver } = new SQLocalDrizzle({
+const sqlocal = new SQLocalDrizzle({
   databasePath: "basilisk.sqlite3",
   onInit: (sql) =>
     DATABASE_INIT_STATEMENTS.map((statement) => sql(statement)),
 });
+const { driver, batchDriver } = adaptSQLocalDrizzleDrivers(sqlocal);
 const db = drizzle(driver, batchDriver, {
   schema: databaseSchema,
 });
